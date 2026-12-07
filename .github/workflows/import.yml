@@ -1,15 +1,24 @@
-name: Import Large File
+name: Import Google Drive Folder
 on: workflow_dispatch
+
 jobs:
   upload:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Download and commit file
+
+      - name: Install gdown
+        run: pip install gdown
+
+      - name: Download Google Drive folder
+        run: gdown --folder "https://drive.google.com/drive/folders/1XA-4XDmtTw7pI3mSI6rvyz6I34kQW_rI?usp=sharing"
+
+      - name: Commit and push files
         run: |
-          curl -L "https://drive.google.com/drive/folders/1XA-4XDmtTw7pI3mSI6rvyz6I34kQW_rI?usp=share_link" -o myfile.zip
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add myfile.zip
-          git commit -m "Add zip file"
+          git add .
+          git commit -m "Add files from Google Drive folder"
           git push
