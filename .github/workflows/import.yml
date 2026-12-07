@@ -1,24 +1,24 @@
-name: Import Google Drive Folder
+name: Move Files to Root
 on: workflow_dispatch
 
 jobs:
-  upload:
+  move:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install gdown
-        run: pip install gdown
+      - name: Move files out of EmeraldGreenR.github.io-main
+        run: |
+          shopt -s dotglob
+          mv -f EmeraldGreenR.github.io-main/* .
+          rmdir EmeraldGreenR.github.io-main
 
-      - name: Download Google Drive folder
-        run: gdown --folder "https://drive.google.com/drive/folders/1XA-4XDmtTw7pI3mSI6rvyz6I34kQW_rI?usp=sharing"
-
-      - name: Commit and push files
+      - name: Commit and push
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add .
-          git commit -m "Add files from Google Drive folder"
+          git commit -m "Move website files to root"
           git push
