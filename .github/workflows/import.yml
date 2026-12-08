@@ -1,0 +1,26 @@
+name: Add Folder to Folder
+on: workflow_dispatch
+
+jobs:
+  add-folder:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install gdown
+        run: pip install gdown
+
+      - name: Download Google Drive folder into target folder
+        run: |
+          mkdir -p "DESTINATION_FOLDER"
+          gdown --folder "https://drive.google.com/drive/folders/1RzbcDpGcGbxi3m1V3umqo-2f6YVIyjUt?usp=sharing" -O "DESTINATION_FOLDER/NEW_FOLDER_NAME"
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add .
+          git commit -m "Add folder inside folder"
+          git push
