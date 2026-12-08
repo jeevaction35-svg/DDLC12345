@@ -18,13 +18,13 @@ jobs:
         run: |
           mkdir -p game/images
           cd game/images
-          gdown --folder "https://google.com" || true
-          ls -la
+          gdown --folder "https://drive.google.com/drive/folders/1d7Q36oOR9t8m8QJQOHJ0A1zLm9WUhiyf?usp=sharing"
+          ls -laR
 
       - name: Commit and push
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add .
-          git commit -m "Add images folder to game" || echo "Nothing new to commit"
+          git commit -m "Add images folder to game"
           git push
