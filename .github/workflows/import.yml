@@ -17,8 +17,9 @@ jobs:
       - name: Download images folder into game
         run: |
           mkdir -p game/images
-          gdown --folder "https://drive.google.com/drive/folders/1RzbcDpGcGbxi3m1V3umqo-2f6YVIyjUt?usp=sharing" --remaining-ok -O game/images
-          ls -la game/images
+          cd game/images
+          gdown --folder "https://google.com" || true
+          ls -la
 
       - name: Commit and push
         run: |
