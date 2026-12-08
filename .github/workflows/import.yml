@@ -1,4 +1,4 @@
-name: Import images to game
+name: Unzip images into game
 on:
   workflow_dispatch:
 
@@ -6,7 +6,7 @@ permissions:
   contents: write
 
 jobs:
-  import:
+  unzip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,12 +14,12 @@ jobs:
       - name: Install gdown
         run: pip install gdown
 
-      - name: Download images folder into game
+      - name: Download and unzip into game
         run: |
-          mkdir -p game/images
-          cd game/images
-          gdown --folder "https://drive.google.com/drive/folders/1d7Q36oOR9t8m8QJQOHJ0A1zLm9WUhiyf?usp=sharing"
-          ls -laR
+          mkdir -p game
+          gdown "1ApuKezLAkPPNZFEuX-3BtMFxx92S4wzY" -O images.zip
+          unzip -o images.zip -d game
+          rm -rf images.zip game/__MACOSX
 
       - name: Commit and push
         run: |
