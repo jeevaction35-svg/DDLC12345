@@ -1,4 +1,4 @@
-name: Add Images Directly to Repo
+name: Compress Images into game.zip
 on:
   workflow_dispatch:
 
@@ -6,35 +6,32 @@ permissions:
   contents: write
 
 jobs:
-  add-images-folder:
+  compress-pack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install gdown
-        run: pip install --upgrade gdown
+      - name: Install pngquant
+        run: sudo apt-get update && sudo apt-get install -y pngquant
 
-      - name: Download images.zip and extract into game/images
+      - name: Compress game/images and pack into game.zip
         run: |
-          gdown "1ApuKezLAkPPNZFEuX-3BtMFxx92S4wzY" -O images.zip
-          mkdir -p temp_imgs game/images
-          unzip -oq images.zip -d temp_imgs
-          rm -rf temp_imgs/__MACOSX images.zip
-          BG_PARENT=$(find temp_imgs -type d -name "bg" -exec dirname {} \; | head -n 1)
-          if [ -n "$BG_PARENT" ]; then
-            cp -rf "$BG_PARENT"/* game/images/
-          elif [ -d "temp_imgs/images" ]; then
-            cp -rf temp_imgs/images/* game/images/
-          else
-            cp -rf temp_imgs/* game/images/
-          fi
-          rm -rf temp_imgs
-          ls -la game/images
+          mkdir -p temp_game
+          unzip -q game.zip -d temp_game
+          mkdir -p temp_game/game/images
+          cp -rf game/images/* temp_game/game/images/
+          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=60-80 {} +
+          rm -rf game.zip game/images
+          cd temp_game
+          zip -qr "$GITHUB_WORKSPACE/game.zip" .
+          cd "$GITHUB_WORKSPACE"
+          rm -rf temp_game
+          ls -lh game.zip
 
-      - name: Commit and push game/images
+      - name: Commit and push updated game.zip
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add game/images
-          git commit -m "Add images directly to game/images folder"
+          git add -A
+          git commit -m "Pack compressed images inside game.zip"
           git push
