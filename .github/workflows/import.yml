@@ -1,4 +1,4 @@
-name: Add Images Folder to game.zip
+name: Add Images Zip to game.zip
 on:
   workflow_dispatch:
 
@@ -14,21 +14,26 @@ jobs:
       - name: Install gdown
         run: pip install --upgrade gdown
 
-      - name: Download images folder and pack into game.zip
+      - name: Download images.zip and merge into game.zip
         run: |
-          mkdir -p temp_game
+          mkdir -p temp_game temp_imgs
           unzip -q game.zip -d temp_game
+          gdown "1ApuKezLAkPPNZFEuX-3BtMFxx92S4wzY" -O images.zip
+          ls -lh images.zip
+          unzip -oq images.zip -d temp_imgs
+          rm -rf temp_imgs/__MACOSX images.zip
           mkdir -p temp_game/game/images
-          cd temp_game/game/images
-          gdown --folder "https://drive.google.com/drive/folders/1d7Q36oOR9t8m8QJQOHJ0A1zLm9WUhiyf?usp=sharing" || true
-          # If gdown created an extra 'images' subfolder inside game/images, flatten it
-          if [ -d "images" ]; then
-            cp -rf images/* .
-            rm -rf images
+          BG_PARENT=$(find temp_imgs -type d -name "bg" -exec dirname {} \; | head -n 1)
+          if [ -n "$BG_PARENT" ]; then
+            cp -rf "$BG_PARENT"/* temp_game/game/images/
+          elif [ -d "temp_imgs/images" ]; then
+            cp -rf temp_imgs/images/* temp_game/game/images/
+          else
+            cp -rf temp_imgs/* temp_game/game/images/
           fi
-          ls -la
-          cd "$GITHUB_WORKSPACE"
-          rm -f game.zip
+          echo "=== FOLDERS ADDED TO GAME/IMAGES ==="
+          ls -la temp_game/game/images
+          rm -rf temp_imgs game.zip
           cd temp_game
           zip -qr "$GITHUB_WORKSPACE/game.zip" .
           cd "$GITHUB_WORKSPACE"
@@ -40,5 +45,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add game.zip
-          git commit -m "Add images subfolders into game.zip"
+          git commit -m "Add images folder into game.zip"
           git push
