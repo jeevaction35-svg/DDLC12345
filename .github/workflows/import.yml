@@ -1,4 +1,4 @@
-name: Add Images Zip to game.zip
+name: Add Images Directly to Repo
 on:
   workflow_dispatch:
 
@@ -6,7 +6,7 @@ permissions:
   contents: write
 
 jobs:
-  merge-images:
+  add-images-folder:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,36 +14,27 @@ jobs:
       - name: Install gdown
         run: pip install --upgrade gdown
 
-      - name: Download images.zip and merge into game.zip
+      - name: Download images.zip and extract into game/images
         run: |
-          mkdir -p temp_game temp_imgs
-          unzip -q game.zip -d temp_game
           gdown "1ApuKezLAkPPNZFEuX-3BtMFxx92S4wzY" -O images.zip
-          ls -lh images.zip
+          mkdir -p temp_imgs game/images
           unzip -oq images.zip -d temp_imgs
           rm -rf temp_imgs/__MACOSX images.zip
-          mkdir -p temp_game/game/images
           BG_PARENT=$(find temp_imgs -type d -name "bg" -exec dirname {} \; | head -n 1)
           if [ -n "$BG_PARENT" ]; then
-            cp -rf "$BG_PARENT"/* temp_game/game/images/
+            cp -rf "$BG_PARENT"/* game/images/
           elif [ -d "temp_imgs/images" ]; then
-            cp -rf temp_imgs/images/* temp_game/game/images/
+            cp -rf temp_imgs/images/* game/images/
           else
-            cp -rf temp_imgs/* temp_game/game/images/
+            cp -rf temp_imgs/* game/images/
           fi
-          echo "=== FOLDERS ADDED TO GAME/IMAGES ==="
-          ls -la temp_game/game/images
-          rm -rf temp_imgs game.zip
-          cd temp_game
-          zip -qr "$GITHUB_WORKSPACE/game.zip" .
-          cd "$GITHUB_WORKSPACE"
-          rm -rf temp_game
-          ls -lh game.zip
+          rm -rf temp_imgs
+          ls -la game/images
 
-      - name: Commit and push updated game.zip
+      - name: Commit and push game/images
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add game.zip
-          git commit -m "Add images folder into game.zip"
+          git add game/images
+          git commit -m "Add images directly to game/images folder"
           git push
