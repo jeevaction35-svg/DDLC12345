@@ -1,4 +1,4 @@
-name: Compress Images into game.zip
+name: Shrink game.zip Below 100MB
 on:
   workflow_dispatch:
 
@@ -6,24 +6,27 @@ permissions:
   contents: write
 
 jobs:
-  compress-pack:
+  shrink-zip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install pngquant
-        run: sudo apt-get update && sudo apt-get install -y pngquant
+      - name: Install pngquant and ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y pngquant ffmpeg
 
-      - name: Compress game/images and pack into game.zip
+      - name: Compress images and audio inside game.zip
         run: |
           mkdir -p temp_game
           unzip -q game.zip -d temp_game
           mkdir -p temp_game/game/images
-          cp -rf game/images/* temp_game/game/images/
-          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=60-80 {} +
+          [ -d "game/images" ] && cp -rf game/images/* temp_game/game/images/
+          # Compress PNGs cleanly
+          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=55-75 {} +
+          # Re-encode .ogg audio files to 96k bitrate (cuts audio size in half with great quality)
+          find temp_game -type f -iname "*.ogg" -exec sh -c 'ffmpeg -y -loglevel error -i "$1" -c:a libvorbis -b:a 96k "${1}.tmp.ogg" && mv "${1}.tmp.ogg" "$1"' _ {} \;
           rm -rf game.zip game/images
           cd temp_game
-          zip -qr "$GITHUB_WORKSPACE/game.zip" .
+          zip -9 -qr "$GITHUB_WORKSPACE/game.zip" .
           cd "$GITHUB_WORKSPACE"
           rm -rf temp_game
           ls -lh game.zip
@@ -33,5 +36,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add -A
-          git commit -m "Pack compressed images inside game.zip"
+          git commit -m "Compress game.zip below 100MB"
           git push
