@@ -1,4 +1,4 @@
-name: Add main.py to game.zip
+name: Pack renpy Folder into game.zip
 on:
   workflow_dispatch:
 
@@ -6,20 +6,21 @@ permissions:
   contents: write
 
 jobs:
-  add-main:
+  pack-renpy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Put main.py into game.zip
+      - name: Add renpy and game folders into game.zip
         run: |
-          zip -u game.zip main.py
-          unzip -l game.zip | head -n 20
+          [ -d "renpy" ] && zip -ur game.zip renpy
+          [ -d "game" ] && zip -ur game.zip game
+          unzip -l game.zip | head -n 30
 
-      - name: Commit and push
+      - name: Commit and push updated game.zip
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add game.zip
-          git commit -m "Add main.py into game.zip"
+          git commit -m "Add renpy folder to game.zip"
           git push
