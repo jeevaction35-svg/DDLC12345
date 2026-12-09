@@ -1,4 +1,4 @@
-name: Resize Oversized Game Images
+name: Resize and Compress game.zip
 on:
   workflow_dispatch:
 
@@ -11,14 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install ImageMagick
-        run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Install ImageMagick and pngquant
+        run: sudo apt-get update && sudo apt-get install -y imagemagick pngquant
 
-      - name: Resize images larger than 1280x720 inside game.zip
+      - name: Resize to 1280x720 and compress PNGs safely
         run: |
           mkdir -p temp_game
           unzip -q game.zip -d temp_game
           find temp_game/game/images -type f \( -iname "*.png" -o -iname "*.jpg" \) -exec mogrify -resize "1280x720>" {} +
+          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=55-80 {} + || true
           rm -f game.zip
           cd temp_game
           zip -9 -qr "$GITHUB_WORKSPACE/game.zip" .
@@ -31,5 +32,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add game.zip
-          git commit -m "Resize oversized images to fit 1280x720 game window"
+          git commit -m "Resize to 1280x720 and compress game.zip below 100MB"
           git push
