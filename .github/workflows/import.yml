@@ -1,4 +1,4 @@
-name: Rebuild game.zip From OG Zip
+name: Add Images into game.zip
 on:
   workflow_dispatch:
 
@@ -6,7 +6,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-og-zip:
+  merge-images:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,36 +14,32 @@ jobs:
       - name: Install gdown
         run: pip install gdown
 
-      - name: Download OG game.zip and fix structure
+      - name: Merge images.zip into game/images inside game.zip
         run: |
-          gdown "1en6pCmqRsSErli8aueV7Jh2k4SCA1JNO" -O og_game.zip
-          mkdir -p temp_extract
-          unzip -q og_game.zip -d temp_extract
-          rm -rf temp_extract/__MACOSX og_game.zip
-          echo "=== CONTENTS OF OG GAME.ZIP ==="
-          find temp_extract -maxdepth 3
-          # Find wherever main.py or renpy sits and zip from that level
-          ROOT_DIR=$(find temp_extract -name "renpy" -type d -exec dirname {} \; | head -n 1)
-          if [ -z "$ROOT_DIR" ]; then
-            ROOT_DIR="temp_extract"
+          mkdir -p temp_game
+          unzip -q game.zip -d temp_game
+          gdown "1ApuKezLAkPPNZFEuX-3BtMFxx92S4wzY" -O images.zip
+          mkdir -p temp_imgs
+          unzip -q images.zip -d temp_imgs
+          rm -rf temp_imgs/__MACOSX images.zip
+          mkdir -p temp_game/game/images
+          # Copy images regardless of whether images.zip had a wrapper folder or loose files
+          IMG_SRC=$(find temp_imgs -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.webp" \) -exec dirname {} \; | sort | head -n 1)
+          if [ -d "temp_imgs/images" ]; then
+            cp -rf temp_imgs/images/* temp_game/game/images/
+          else
+            cp -rf temp_imgs/* temp_game/game/images/
           fi
-          echo "Using root directory: $ROOT_DIR"
-          # Keep your working main.py if OG zip was missing it
-          if [ ! -f "$ROOT_DIR/main.py" ] && [ -f "game.zip" ]; then
-            unzip -p game.zip main.py > "$ROOT_DIR/main.py" || true
-          fi
-          rm -f game.zip
-          cd "$ROOT_DIR"
+          rm -rf temp_imgs game.zip
+          cd temp_game
           zip -qr "$GITHUB_WORKSPACE/game.zip" .
           cd "$GITHUB_WORKSPACE"
-          rm -rf temp_extract
-          echo "=== NEW GAME.ZIP TOP LEVEL ==="
-          unzip -l game.zip | head -n 25
+          rm -rf temp_game
 
-      - name: Commit and push fixed game.zip
+      - name: Commit and push updated game.zip
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add game.zip
-          git commit -m "Rebuild complete game.zip with renpy folder"
+          git commit -m "Add images folder into game.zip"
           git push
