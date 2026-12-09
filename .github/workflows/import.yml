@@ -1,4 +1,4 @@
-name: Pack renpy Folder into game.zip
+name: Rebuild game.zip From OG Zip
 on:
   workflow_dispatch:
 
@@ -6,21 +6,44 @@ permissions:
   contents: write
 
 jobs:
-  pack-renpy:
+  fix-og-zip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Add renpy and game folders into game.zip
-        run: |
-          [ -d "renpy" ] && zip -ur game.zip renpy
-          [ -d "game" ] && zip -ur game.zip game
-          unzip -l game.zip | head -n 30
+      - name: Install gdown
+        run: pip install gdown
 
-      - name: Commit and push updated game.zip
+      - name: Download OG game.zip and fix structure
+        run: |
+          gdown "1en6pCmqRsSErli8aueV7Jh2k4SCA1JNO" -O og_game.zip
+          mkdir -p temp_extract
+          unzip -q og_game.zip -d temp_extract
+          rm -rf temp_extract/__MACOSX og_game.zip
+          echo "=== CONTENTS OF OG GAME.ZIP ==="
+          find temp_extract -maxdepth 3
+          # Find wherever main.py or renpy sits and zip from that level
+          ROOT_DIR=$(find temp_extract -name "renpy" -type d -exec dirname {} \; | head -n 1)
+          if [ -z "$ROOT_DIR" ]; then
+            ROOT_DIR="temp_extract"
+          fi
+          echo "Using root directory: $ROOT_DIR"
+          # Keep your working main.py if OG zip was missing it
+          if [ ! -f "$ROOT_DIR/main.py" ] && [ -f "game.zip" ]; then
+            unzip -p game.zip main.py > "$ROOT_DIR/main.py" || true
+          fi
+          rm -f game.zip
+          cd "$ROOT_DIR"
+          zip -qr "$GITHUB_WORKSPACE/game.zip" .
+          cd "$GITHUB_WORKSPACE"
+          rm -rf temp_extract
+          echo "=== NEW GAME.ZIP TOP LEVEL ==="
+          unzip -l game.zip | head -n 25
+
+      - name: Commit and push fixed game.zip
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add game.zip
-          git commit -m "Add renpy folder to game.zip"
+          git commit -m "Rebuild complete game.zip with renpy folder"
           git push
