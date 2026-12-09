@@ -11,16 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install ImageMagick and pngquant
-        run: sudo apt-get update && sudo apt-get install -y imagemagick pngquant
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
 
       - name: Resize images larger than 1280x720 inside game.zip
         run: |
           mkdir -p temp_game
           unzip -q game.zip -d temp_game
-          # Resize only images that exceed 1280x720 while keeping their exact aspect ratio
           find temp_game/game/images -type f \( -iname "*.png" -o -iname "*.jpg" \) -exec mogrify -resize "1280x720>" {} +
-          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=65-85 {} +
           rm -f game.zip
           cd temp_game
           zip -9 -qr "$GITHUB_WORKSPACE/game.zip" .
