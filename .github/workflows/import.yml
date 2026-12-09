@@ -1,4 +1,4 @@
-name: Shrink game.zip Below 100MB
+name: Resize Oversized Game Images
 on:
   workflow_dispatch:
 
@@ -6,25 +6,22 @@ permissions:
   contents: write
 
 jobs:
-  shrink-zip:
+  resize-images:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install pngquant and ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y pngquant ffmpeg
+      - name: Install ImageMagick and pngquant
+        run: sudo apt-get update && sudo apt-get install -y imagemagick pngquant
 
-      - name: Compress images and audio inside game.zip
+      - name: Resize images larger than 1280x720 inside game.zip
         run: |
           mkdir -p temp_game
           unzip -q game.zip -d temp_game
-          mkdir -p temp_game/game/images
-          [ -d "game/images" ] && cp -rf game/images/* temp_game/game/images/
-          # Compress PNGs cleanly
-          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=55-75 {} +
-          # Re-encode .ogg audio files to 96k bitrate (cuts audio size in half with great quality)
-          find temp_game -type f -iname "*.ogg" -exec sh -c 'ffmpeg -y -loglevel error -i "$1" -c:a libvorbis -b:a 96k "${1}.tmp.ogg" && mv "${1}.tmp.ogg" "$1"' _ {} \;
-          rm -rf game.zip game/images
+          # Resize only images that exceed 1280x720 while keeping their exact aspect ratio
+          find temp_game/game/images -type f \( -iname "*.png" -o -iname "*.jpg" \) -exec mogrify -resize "1280x720>" {} +
+          find temp_game/game/images -type f -iname "*.png" -exec pngquant --force --ext .png --quality=65-85 {} +
+          rm -f game.zip
           cd temp_game
           zip -9 -qr "$GITHUB_WORKSPACE/game.zip" .
           cd "$GITHUB_WORKSPACE"
@@ -35,6 +32,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add -A
-          git commit -m "Compress game.zip below 100MB"
+          git add game.zip
+          git commit -m "Resize oversized images to fit 1280x720 game window"
           git push
